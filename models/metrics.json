@@ -1,0 +1,20 @@
+{
+  "model": {
+    "mae_kw": 15.36,
+    "rmse_kw": 36.43,
+    "r2": 0.9783,
+    "nrmse_pct": 3.64
+  },
+  "baseline_persistence": {
+    "mae_kw": 22.23,
+    "rmse_kw": 57.16,
+    "r2": 0.9467,
+    "nrmse_pct": 5.72
+  },
+  "epochs_run": 9,
+  "train_windows": 32802,
+  "test_windows": 8737,
+  "trained_on": "2019-2022 (val: Oct-Dec 2022)",
+  "tested_on": "2023",
+  "final_val_loss": 0.00033675614395178854
+}

@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SolarCast – Solar Power Generation Forecasting</title>
+<link rel="stylesheet" href="css/style.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body>
+<aside class="sidebar" id="sidebar">
+  <div class="brand"><span class="logo">☀</span><div><b>SolarCast</b><small>LSTM Forecasting</small></div></div>
+  <nav>
+    <a href="#dashboard" data-page="dashboard" class="active">▦ Dashboard</a>
+    <a href="#forecast" data-page="forecast">⚡ 24h Forecast</a>
+    <a href="#compare" data-page="compare">⇄ Actual vs Predicted</a>
+    <a href="#weather" data-page="weather">☁ Weather</a>
+    <a href="#reports" data-page="reports">▤ Reports</a>
+    <a href="#history" data-page="history">⌕ History</a>
+    <a href="#model" data-page="model">◈ Model & Data</a>
+  </nav>
+  <div class="side-foot"><div id="dbBadge" class="badge">…</div><button id="themeBtn" class="btn ghost">◐ Theme</button></div>
+</aside>
+<main>
+  <header class="topbar">
+    <button id="menuBtn" class="btn ghost menu">☰</button>
+    <div><h1 id="pageTitle">Dashboard</h1><p id="plantInfo" class="muted"></p></div>
+    <div id="clock" class="muted"></div>
+  </header>
+  <div id="toast" class="toast" hidden></div>
+
+  <section id="page-dashboard" class="page active">
+    <div class="grid kpis" id="kpis"></div>
+    <div class="grid two">
+      <div class="card"><h3>Next 24 hours – predicted generation</h3><div class="chart"><canvas id="dashFc"></canvas></div></div>
+      <div class="card"><h3>Current weather</h3><div id="dashWx" class="wx-now"></div></div>
+    </div>
+    <div class="card"><h3>Next 5 days - daily energy forecast (kWh)</h3><div class="chart short"><canvas id="dash5"></canvas></div></div>
+    <div class="card"><h3>Last 30 days – daily energy (kWh)</h3><div class="chart"><canvas id="dash30"></canvas></div></div>
+  </section>
+
+  <section id="page-forecast" class="page">
+    <div class="card"><h3>5-day forecast (today + next 4 days)</h3>
+      <div class="grid days" id="fc5Days"></div>
+      <div class="chart tall"><canvas id="fc5Chart"></canvas></div>
+      <p class="muted">Hours before the dashed line are already past today (model estimate from observed weather).</p></div>
+    <h3>Next 24 hours</h3>
+    <div class="grid kpis" id="fcKpis"></div>
+    <div class="card"><div class="row"><h3>Hourly prediction (LSTM)</h3><button class="btn" id="fcRefresh">↻ Run new forecast</button></div>
+      <div class="chart tall"><canvas id="fcChart"></canvas></div></div>
+    <div class="card"><h3>Hourly table</h3><div class="tablewrap"><table id="fcTable"></table></div></div>
+    <div class="card"><h3>Saved prediction runs (database)</h3><div class="tablewrap"><table id="runsTable"></table></div></div>
+  </section>
+
+  <section id="page-compare" class="page">
+    <div class="card filters">
+      <label>From <input type="date" id="cmpStart"></label><label>To <input type="date" id="cmpEnd"></label>
+      <button class="btn" id="cmpGo">Compare</button>
+      <span class="muted">Model backtest available for 2023 (unseen test data).</span>
+    </div>
+    <div class="grid kpis" id="cmpKpis"></div>
+    <div class="card"><h3>Actual vs predicted power (kW)</h3><div class="chart tall"><canvas id="cmpChart"></canvas></div></div>
+    <div class="card"><h3>Scatter: actual vs predicted</h3><div class="chart"><canvas id="cmpScatter"></canvas></div></div>
+  </section>
+
+  <section id="page-weather" class="page">
+    <div class="grid kpis" id="wxKpis"></div>
+    <div class="card"><h3>Next hours – cloud cover, radiation & temperature</h3><div class="chart tall"><canvas id="wxChart"></canvas></div></div>
+    <div class="card"><h3>7-day forecast</h3><div class="grid days" id="wxDays"></div></div>
+  </section>
+
+  <section id="page-reports" class="page">
+    <div class="card filters">
+      <label>Daily from <input type="date" id="repStart"></label><label>to <input type="date" id="repEnd"></label>
+      <button class="btn" id="repGo">Daily report</button>
+      <label>Monthly year <select id="repYear"></select></label>
+      <button class="btn ghost" id="csvDaily">⬇ CSV</button>
+    </div>
+    <div class="grid two">
+      <div class="card"><h3 id="dailyTitle">Daily report</h3><div class="chart"><canvas id="dailyChart"></canvas></div></div>
+      <div class="card"><h3 id="monthlyTitle">Monthly report</h3><div class="chart"><canvas id="monthlyChart"></canvas></div></div>
+    </div>
+    <div class="card"><h3>Daily table</h3><div class="tablewrap"><table id="dailyTable"></table></div></div>
+    <div class="card"><h3>Monthly table</h3><div class="tablewrap"><table id="monthlyTable"></table></div></div>
+  </section>
+
+  <section id="page-history" class="page">
+    <div class="card filters">
+      <label>Search date <input id="hSearch" placeholder="2023-06 or 2023-06-15" maxlength="20"></label>
+      <label>From <input type="date" id="hStart"></label><label>To <input type="date" id="hEnd"></label>
+      <label>Min kW <input type="number" id="hMin" min="0" value="0"></label>
+      <label>Max cloud % <input type="number" id="hCloud" min="0" max="100" placeholder="100"></label>
+      <label>Sort <select id="hSort"><option value="ts">Time</option><option value="power_kw">Power</option><option value="temperature">Temperature</option><option value="cloud_cover">Cloud</option></select></label>
+      <label>Order <select id="hOrder"><option value="desc">Desc</option><option value="asc">Asc</option></select></label>
+      <button class="btn" id="hGo">Apply</button><button class="btn ghost" id="hReset">Reset</button>
+    </div>
+    <div class="card"><div class="tablewrap"><table id="hTable"></table></div>
+      <div class="pager"><button class="btn ghost" id="hPrev">‹ Prev</button><span id="hInfo" class="muted"></span><button class="btn ghost" id="hNext">Next ›</button></div></div>
+  </section>
+
+  <section id="page-model" class="page">
+    <div class="grid kpis" id="mKpis"></div>
+    <div class="grid two">
+      <div class="card"><h3>Architecture</h3><div id="mArch" class="prose"></div></div>
+      <div class="card"><h3>Datasets & sources</h3><div class="prose">
+        <ul><li><b>PV power:</b> <a href="https://re.jrc.ec.europa.eu/pvg_tools/en/" target="_blank">PVGIS v5.3</a> (EU Joint Research Centre), hourly PV output, ERA5-based, 2019–2023.</li>
+        <li><b>Weather:</b> <a href="https://open-meteo.com/en/docs/historical-weather-api" target="_blank">Open-Meteo</a> historical (ERA5) + live forecast API.</li>
+        <li><b>Note:</b> generation values are PVGIS <i>modelled</i> output for a configured plant, not metered readings from a physical plant. Replace <code>data/processed/solar_hourly.csv</code> with your plant's SCADA data to use real meter data.</li></ul></div></div>
+    </div>
+    <div class="card"><h3>Model vs persistence baseline (2023 test year)</h3><div class="chart short"><canvas id="mChart"></canvas></div></div>
+  </section>
+</main>
+<script src="js/api.js"></script>
+<script src="js/charts.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
